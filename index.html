@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BEST GOAT — لعبة النجوم</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 25px;
+      color: white;
+      font-family: Arial, sans-serif;
+      text-align: center;
+      background: linear-gradient(135deg, #17133b, #453079, #ab397e);
+    }
+
+    .page {
+      width: min(900px, 100%);
+      margin: 0 auto;
+    }
+
+    h1 {
+      margin: 10px 0 4px;
+      color: #ffe66d;
+      font-size: 52px;
+      text-shadow: 0 4px #713a9a;
+    }
+
+    .description {
+      margin: 0 0 24px;
+      color: #eee6ff;
+    }
+
+    .game-box {
+      padding: 15px;
+      border: 1px solid #ffffff44;
+      border-radius: 22px;
+      background: #17152dcc;
+      box-shadow: 0 18px 50px #0005;
+    }
+
+    .top {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 0 5px 12px;
+      font-size: 18px;
+      font-weight: bold;
+    }
+
+    .top span {
+      color: #ffe66d;
+    }
+
+    #game {
+      display: block;
+      width: 100%;
+      border-radius: 14px;
+      background: #8de0ff;
+      touch-action: manipulation;
+    }
+
+    .buttons {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      padding: 12px 20px;
+      border: 0;
+      border-radius: 12px;
+      color: #241638;
+      background: #ffe66d;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #fff09a;
+      transform: translateY(-2px);
+    }
+
+    .instructions {
+      margin: 15px 0 3px;
+      color: #e6ddf5;
+      line-height: 1.6;
+    }
+
+    @media (max-width: 550px) {
+      body {
+        padding: 12px;
+      }
+
+      h1 {
+        font-size: 38px;
+      }
+
+      .top {
+        font-size: 15px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="page">
+    <h1>BEST GOAT</h1>
+    <p class="description">جمع النجوم وتفادى الصخور!</p>
+
+    <section class="game-box">
+      <div class="top">
+        <div>النقاط: <span id="score">0</span></div>
+        <div>القلوب: <span id="lives">❤️❤️❤️</span></div>
+        <div>المستوى: <span id="level">1</span></div>
+      </div>
+
+      <canvas id="game" width="850" height="390"></canvas>
+
+      <div class="buttons">
+        <button id="startButton">بدا اللعب</button>
+        <button id="jumpButton">نقز! ⬆</button>
+      </div>
+
+      <p class="instructions">
+        استعمل المسافة أو السهم لفوق أو زر «نقز!» باش تقفز.
+        جمع النجوم وتفادى الصخور!
+      </p>
+    </section>
+  </main>
+
+  <script>
+    const canvas = document.querySelector("#game");
+    const ctx = canvas.getContext("2d");
+
+    const scoreText = document.querySelector("#score");
+    const livesText = document.querySelector("#lives");
+    const levelText = document.querySelector("#level");
+
+    const ground = 330;
+
+    let goat = {
+      x: 90,
+      y: ground - 55,
+      width: 50,
+      height: 55,
+      speedY: 0,
+      onGround: true
+    };
+
+    let things = [];
+    let score = 0;
+    let lives = 3;
+    let level = 1;
+    let speed = 5;
+    let frames = 0;
+    let playing = false;
+
+    function drawBackground() {
+      const sky = ctx.createLinearGradient(0, 0, 0, 390);
+      sky.addColorStop(0, "#71d8ff");
+      sky.addColorStop(1, "#e2faff");
+
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, 850, 390);
+
+      // الشمس
+      ctx.fillStyle = "#fff1a1";
+      ctx.beginPath();
+      ctx.arc(730, 75, 38, 0, Math.PI * 2);
+      ctx.fill();
+
+      // الغيوم
+      drawCloud(160, 95);
+      drawCloud(470, 135);
+
+      // التلال
+      ctx.fillStyle = "#a4e4b4";
+      ctx.beginPath();
+      ctx.moveTo(0, ground);
+      ctx.quadraticCurveTo(180, 230, 350, ground);
+      ctx.quadraticCurveTo(570, 245, 850, ground);
+      ctx.lineTo(850, 390);
+      ctx.lineTo(0, 390);
+      ctx.fill();
+
+      // الأرض
+      ctx.fillStyle = "#55c96a";
+      ctx.fillRect(0, ground, 850, 60);
+
+      ctx.fillStyle = "#309e4c";
+      ctx.fillRect(0, ground, 850, 8);
+    }
+
+    function drawCloud(x, y) {
+      ctx.fillStyle = "white";
+      ctx.beginPath();
+      ctx.arc(x, y, 20, Math.PI, 0);
+      ctx.arc(x + 25, y - 10, 27, Math.PI, 0);
+      ctx.arc(x + 55, y, 20, Math.PI, 0);
+      ctx.fill();
+    }
+
+    function drawGoat() {
+      ctx.font = "48px Arial";
+      ctx.textAlign = "left";
+      ctx.fillText("🐐", goat.x, goat.y + 45);
+    }
+
+    function drawThings() {
+      for (const thing of things) {
+        ctx.font = "30px Arial";
+        ctx.textAlign = "center";
+
+        if (thing.type === "star") {
+          ctx.fillText("⭐", thing.x, thing.y + 25);
+        } else {
+          ctx.fillText("🪨", thing.x, thing.y + 30);
+        }
+      }
+    }
+
+    function drawMessage(message) {
+      ctx.fillStyle = "#17152dcc";
+      ctx.fillRect(0, 0, 850, 390);
+
+      ctx.fillStyle = "white";
+      ctx.font = "bold 32px Arial";
+      ctx.textAlign = "center";
+      ctx.fillText(message, 425, 175);
+
+      ctx.font = "20px Arial";
+      ctx.fillText("ضغط على «بدا اللعب» باش تبدا", 425, 215);
+    }
+
+    function draw() {
+      drawBackground();
+      drawThings();
+      drawGoat();
+
+      if (!playing) {
+        drawMessage("واجد للمغامرة؟");
+      }
+    }
+
+    function updateScore() {
+      scoreText.textContent = score;
+      livesText.textContent = "❤️".repeat(lives);
+      levelText.textContent = level;
+    }
+
+    function jump() {
+      if (!playing || !goat.onGround) {
+        return;
+      }
+
+      goat.speedY = -13;
+      goat.onGround = false;
+    }
+
+    function startGame() {
+      score = 0;
+      lives = 3;
+      level = 1;
+      speed = 5;
+      frames = 0;
+      things = [];
+
+      goat.y = ground - goat.height;
+      goat.speedY = 0;
+      goat.onGround = true;
+
+      playing = true;
+      updateScore();
+      gameLoop();
+    }
+
+    function addThing() {
+      if (frames % 85 !== 0) {
+        return;
+      }
+
+      const isStar = Math.random() < 0.6;
+
+      things.push({
+        x: 870,
+        y: isStar ? 230 + Math.random() * 45 : ground - 38,
+        type: isStar ? "star" : "rock"
+      });
+    }
+
+    function touchingGoat(thing) {
+      const goatLeft = goat.x + 8;
+      const goatRight = goat.x + 45;
+      const goatTop = goat.y + 5;
+      const goatBottom = goat.y + 50;
+
+      const thingLeft = thing.x - 13;
+      const thingRight = thing.x + 13;
+      const thingTop = thing.y;
+      const thingBottom = thing.y + 30;
+
+      return goatLeft < thingRight &&
+        goatRight > thingLeft &&
+        goatTop < thingBottom &&
+        goatBottom > thingTop;
+    }
+
+    function moveThings() {
+      for (let i = things.length - 1; i >= 0; i--) {
+        const thing = things[i];
+        thing.x -= speed;
+
+        if (touchingGoat(thing)) {
+          if (thing.type === "star") {
+            score += 10;
+          } else {
+            lives -= 1;
+
+            if (lives <= 0) {
+              playing = false;
+              draw();
+              updateScore();
+              return;
+            }
+          }
+
+          things.splice(i, 1);
+          updateScore();
+        }
+
+        if (thing.x < -40) {
+          things.splice(i, 1);
+        }
+      }
+    }
+
+    function gameLoop() {
+      if (!playing) {
+        return;
+      }
+
+      frames += 1;
+
+      goat.speedY += 0.65;
+      goat.y += goat.speedY;
+
+      if (goat.y >= ground - goat.height) {
+        goat.y = ground - goat.height;
+        goat.speedY = 0;
+        goat.onGround = true;
+      }
+
+      if (frames % 12 === 0) {
+        score += 1;
+      }
+
+      level = Math.floor(score / 100) + 1;
+      speed = 5 + (level - 1) * 0.5;
+
+      addThing();
+      moveThings();
+      updateScore();
+      draw();
+
+      if (playing) {
+        requestAnimationFrame(gameLoop);
+      }
+    }
+
+    document.querySelector("#startButton").addEventListener("click", startGame);
+    document.querySelector("#jumpButton").addEventListener("click", jump);
+    canvas.addEventListener("pointerdown", jump);
+
+    window.addEventListener("keydown", function(event) {
+      if (event.code === "Space" || event.code === "ArrowUp") {
+        event.preventDefault();
+
+        if (!playing) {
+          startGame();
+        } else {
+          jump();
+        }
+      }
+    });
+
+    draw();
+  </script>
+</body>
+</html>
